@@ -1,0 +1,25 @@
+# DocShield Dependencies
+# Authored by Rohit
+
+# Core OpenXML and Image Handling
+python-docx>=1.1.0
+lxml>=5.0.0
+Pillow>=10.0.0
+numpy>=1.26.0
+
+# Detection & Natural Language Processing
+presidio-analyzer>=2.2.0
+gliner>=0.2.13
+spacy>=3.7.0
+
+# Embedded Media OCR & Computer Vision
+pytesseract>=0.3.13
+opencv-python-headless>=4.9.0
+
+# Web Application & Deployment
+flask>=3.0.0
+werkzeug>=3.0.0
+gunicorn>=21.2.0
+
+# Testing & Benchmarking
+pytest>=8.0.0

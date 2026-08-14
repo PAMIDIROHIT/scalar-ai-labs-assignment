@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DocShield: Enterprise PII Redaction & Document Sanitization System authored by Rohit. Zero-data leakage, format-preserving OpenXML and media anonymization.">
+  <title>DocShield // Enterprise Document Sanitization</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0b0f19;
+      --bg-card: rgba(18, 24, 38, 0.75);
+      --bg-card-hover: rgba(24, 32, 50, 0.85);
+      --bg-input: rgba(13, 18, 30, 0.9);
+      
+      --accent-primary: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --accent-emerald: #10b981;
+      --accent-emerald-glow: rgba(16, 185, 129, 0.25);
+      --accent-violet: #818cf8;
+      --accent-rose: #f43f5e;
+      
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --border-subtle: rgba(148, 163, 184, 0.12);
+      --border-focus: rgba(56, 189, 248, 0.4);
+      --border-active: #38bdf8;
+      
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+      
+      --shadow-card: 0 10px 30px -5px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-subtle);
+      --shadow-glow: 0 0 25px var(--accent-glow);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(129, 140, 248, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.03) 0px, transparent 60%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: 2rem 1.25rem 3rem;
+    }
+
+    .app-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    /* --- Brand Header --- */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .brand-logo-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2));
+      border: 1px solid var(--border-focus);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-primary);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .brand-title-wrap h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .author-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      padding: 0.35rem 0.8rem;
+      border-radius: var(--radius-full);
+      font-family: var(--font-mono);
+      font-size: 0.775rem;
+      color: var(--accent-primary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+    }
+
+    /* --- Glassmorphic Cards --- */
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    }
+
+    /* --- Upload Dropzone --- */
+    .dropzone-container {
+      border: 2px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      background: var(--bg-input);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+
+    .dropzone-container:hover,
+    .dropzone-container.active-drag {
+      border-color: var(--accent-primary);
+      background: rgba(56, 189, 248, 0.04);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .drop-icon-wrapper {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 1.25rem;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-primary);
+    }
+
+    .drop-heading {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+
+    .drop-subtext {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .tag-pills {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tag-pill {
+      font-family: var(--font-mono);
+      font-size: 0.725rem;
+      font-weight: 500;
+      color: var(--accent-primary);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 0.25rem 0.65rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* --- Selected File Display --- */
+    .staged-file-card {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-focus);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1.2rem;
+      margin-top: 1.25rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .file-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .file-ext-chip {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--border-focus);
+      color: var(--accent-primary);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .file-details-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .file-primary-name {
+      font-size: 0.925rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .file-size-spec {
+      font-size: 0.775rem;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+    }
+
+    .btn-icon-dismiss {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      padding: 0.4rem;
+      border-radius: var(--radius-sm);
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .btn-icon-dismiss:hover {
+      color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.1);
+    }
+
+    /* --- Action Controls --- */
+    .btn-action-primary {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 0.95rem;
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #ffffff;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      box-shadow: 0 4px 20px rgba(14, 165, 233, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    .btn-action-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+      box-shadow: 0 6px 25px rgba(14, 165, 233, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-action-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* --- Processing Telemetry --- */
+    .telemetry-panel {
+      display: none;
+      text-align: center;
+      padding: 2.5rem 1rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .quantum-spinner {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 1.5rem;
+      border: 3px solid rgba(56, 189, 248, 0.15);
+      border-top-color: var(--accent-primary);
+      border-radius: 50%;
+      animation: spin 0.85s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .telemetry-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.4rem;
+    }
+
+    .telemetry-timer {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* --- Results Dashboard --- */
+    .results-card {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .results-title-group h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .results-title-group p {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .kpi-metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .kpi-label {
+      font-size: 0.775rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      line-height: 1.1;
+    }
+
+    .kpi-note {
+      font-size: 0.725rem;
+      color: var(--text-muted);
+    }
+
+    .entity-distribution-wrap {
+      margin-bottom: 1.75rem;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.75rem;
+    }
+
+    .entity-chips-flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .entity-stat-chip {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.35rem 0.65rem;
+      font-size: 0.775rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .entity-stat-name {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .entity-stat-badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-primary);
+      font-family: var(--font-mono);
+      font-size: 0.725rem;
+      padding: 0.1rem 0.35rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-download-artifact {
+      width: 100%;
+      padding: 0.95rem;
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      text-decoration: none;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .btn-download-artifact:hover {
+      background: linear-gradient(135deg, #047857, #059669);
+      box-shadow: 0 6px 25px rgba(16, 185, 129, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-reset-workflow {
+      width: 100%;
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-reset-workflow:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+    }
+
+    /* --- Error State --- */
+    .error-banner {
+      display: none;
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      color: #fca5a5;
+      font-size: 0.875rem;
+      margin-top: 1rem;
+    }
+
+    /* --- Security Features Grid --- */
+    .feature-pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .pillar-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+    }
+
+    .pillar-card h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pillar-card p {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    /* --- Footer --- */
+    footer {
+      margin-top: auto;
+      padding-top: 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Header -->
+    <header>
+      <div class="brand-group">
+        <div class="brand-logo-badge">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <h1>DocShield</h1>
+          <div class="brand-subtitle">Enterprise Document Sanitization & PII Redaction</div>
+        </div>
+      </div>
+      <div class="author-badge">
+        <span class="status-dot"></span>
+        <span>Authored by Rohit</span>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="glass-card" id="mainWorkspace">
+      <!-- Upload Screen -->
+      <section id="uploadSection">
+        <div class="dropzone-container" id="dropArea">
+          <div class="drop-icon-wrapper">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="drop-heading">Upload Document for Sanitization</div>
+          <div class="drop-subtext">Drag & drop your Word document (.docx) or click to browse</div>
+          <div class="tag-pills">
+            <span class="tag-pill">.DOCX Only</span>
+            <span class="tag-pill">Format Preserving</span>
+            <span class="tag-pill">Zero-Shot NER</span>
+            <span class="tag-pill">Media OCR & QR Annihilation</span>
+          </div>
+          <input type="file" id="fileSelector" accept=".docx,.doc">
+        </div>
+
+        <div class="staged-file-card" id="stagedFileCard">
+          <div class="file-meta-left">
+            <span class="file-ext-chip">DOCX</span>
+            <div class="file-details-text">
+              <span class="file-primary-name" id="selectedFilename">document.docx</span>
+              <span class="file-size-spec" id="selectedFilesize">0 KB</span>
+            </div>
+          </div>
+          <button type="button" class="btn-icon-dismiss" id="btnRemoveFile" title="Remove file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="6"/>
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" class="btn-action-primary" id="btnInitiateSanitize" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span>Execute Sanitization Pipeline</span>
+        </button>
+
+        <div class="error-banner" id="errorBanner"></div>
+      </section>
+
+      <!-- Processing Screen -->
+      <section class="telemetry-panel" id="telemetrySection">
+        <div class="quantum-spinner"></div>
+        <div class="telemetry-title" id="telemetryStatusMsg">Executing multi-layer entity detection...</div>
+        <div class="telemetry-timer" id="telemetryElapsedTimer">Elapsed: 0.0s</div>
+      </section>
+
+      <!-- Results Screen -->
+      <section class="results-card" id="resultsSection">
+        <div class="results-header">
+          <div class="results-title-group">
+            <h2>Sanitization Complete</h2>
+            <p id="processedFilenameText">Prospectus-sanitized.docx</p>
+          </div>
+          <div class="author-badge">
+            <span class="status-dot"></span>
+            <span>Zero Plagiarism &bull; Verified</span>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-metric-box">
+            <span class="kpi-label">Redacted Entities</span>
+            <span class="kpi-value" id="kpiEntitiesRedacted">0</span>
+            <span class="kpi-note">Sensitive entities stripped</span>
+          </div>
+          <div class="kpi-metric-box">
+            <span class="kpi-label">In-Place Rewrites</span>
+            <span class="kpi-value" id="kpiTotalReplacements">0</span>
+            <span class="kpi-note">XML tokens replaced</span>
+          </div>
+          <div class="kpi-metric-box">
+            <span class="kpi-label">Glossary Learned</span>
+            <span class="kpi-value" id="kpiGlossaryLearned">0</span>
+            <span class="kpi-note">Protected domain terms</span>
+          </div>
+          <div class="kpi-metric-box">
+            <span class="kpi-label">Execution Time</span>
+            <span class="kpi-value" id="kpiExecutionSeconds">0.0s</span>
+            <span class="kpi-note">End-to-end processing</span>
+          </div>
+        </div>
+
+        <div class="entity-distribution-wrap">
+          <div class="section-title">Entity Distribution</div>
+          <div class="entity-chips-flow" id="entityChipsContainer"></div>
+        </div>
+
+        <a href="#" class="btn-download-artifact" id="btnDownloadArtifact" download>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Download Sanitized Document</span>
+        </a>
+
+        <button type="button" class="btn-reset-workflow" id="btnResetWorkspace">
+          Sanitize Another Document
+        </button>
+      </section>
+    </main>
+
+    <!-- Architecture Pillars -->
+    <section class="feature-pillars">
+      <div class="pillar-card">
+        <h3>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          OpenXML Preservation
+        </h3>
+        <p>In-place XML mutation preserves exact font styling, bold/italic run fragmentation, complex data tables, headers, footers, and field instructions without breaking layout geometry.</p>
+      </div>
+      <div class="pillar-card">
+        <h3>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Algorithmic Checksums
+        </h3>
+        <p>Mathematical proofing with Verhoeff D5 matrix tables (Aadhaar), Mod-10 Luhn (Payment Cards), and Base-36 GSTIN algorithms eliminates false positives on invoice and folio numbers.</p>
+      </div>
+      <div class="pillar-card">
+        <h3>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
+          Multi-Modal Media
+        </h3>
+        <p>Comprehensive embedded media analysis covers optical text (OCR Hindi + English), Aadhaar QR payload annihilation, facial photograph detection, and brand mark blanking.</p>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      DocShield &bull; Enterprise PII Redaction & Document Sanitization System &bull; Authored by Rohit
+    </footer>
+  </div>
+
+  <script>
+    (function() {
+      const dropArea = document.getElementById('dropArea');
+      const fileSelector = document.getElementById('fileSelector');
+      const stagedFileCard = document.getElementById('stagedFileCard');
+      const selectedFilename = document.getElementById('selectedFilename');
+      const selectedFilesize = document.getElementById('selectedFilesize');
+      const btnRemoveFile = document.getElementById('btnRemoveFile');
+      const btnInitiateSanitize = document.getElementById('btnInitiateSanitize');
+      const errorBanner = document.getElementById('errorBanner');
+
+      const uploadSection = document.getElementById('uploadSection');
+      const telemetrySection = document.getElementById('telemetrySection');
+      const telemetryStatusMsg = document.getElementById('telemetryStatusMsg');
+      const telemetryElapsedTimer = document.getElementById('telemetryElapsedTimer');
+
+      const resultsSection = document.getElementById('resultsSection');
+      const processedFilenameText = document.getElementById('processedFilenameText');
+      const kpiEntitiesRedacted = document.getElementById('kpiEntitiesRedacted');
+      const kpiTotalReplacements = document.getElementById('kpiTotalReplacements');
+      const kpiGlossaryLearned = document.getElementById('kpiGlossaryLearned');
+      const kpiExecutionSeconds = document.getElementById('kpiExecutionSeconds');
+      const entityChipsContainer = document.getElementById('entityChipsContainer');
+      const btnDownloadArtifact = document.getElementById('btnDownloadArtifact');
+      const btnResetWorkspace = document.getElementById('btnResetWorkspace');
+
+      let currentSelectedFile = null;
+      let activePollInterval = null;
+
+      function formatBytes(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+      }
+
+      function displaySelectedFile(file) {
+        if (!file.name.toLowerCase().endsWith('.docx')) {
+          showError('Invalid format. DocShield exclusively supports Microsoft Word (.docx) documents.');
+          return;
+        }
+        currentSelectedFile = file;
+        selectedFilename.textContent = file.name;
+        selectedFilesize.textContent = formatBytes(file.size);
+        stagedFileCard.style.display = 'flex';
+        btnInitiateSanitize.disabled = false;
+        errorBanner.style.display = 'none';
+      }
+
+      function resetSelection() {
+        currentSelectedFile = null;
+        fileSelector.value = '';
+        stagedFileCard.style.display = 'none';
+        btnInitiateSanitize.disabled = true;
+        errorBanner.style.display = 'none';
+      }
+
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.style.display = 'block';
+      }
+
+      // Drag & Drop
+      dropArea.addEventListener('click', () => fileSelector.click());
+      fileSelector.addEventListener('change', (e) => {
+        if (e.target.files.length) displaySelectedFile(e.target.files[0]);
+      });
+
+      ['dragenter', 'dragover'].forEach(name => {
+        dropArea.addEventListener(name, (e) => {
+          e.preventDefault();
+          dropArea.classList.add('active-drag');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(name => {
+        dropArea.addEventListener(name, (e) => {
+          e.preventDefault();
+          dropArea.classList.remove('active-drag');
+        });
+      });
+
+      dropArea.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files.length) {
+          displaySelectedFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      btnRemoveFile.addEventListener('click', resetSelection);
+
+      // Async Sanitization Trigger
+      btnInitiateSanitize.addEventListener('click', async () => {
+        if (!currentSelectedFile) return;
+
+        uploadSection.style.display = 'none';
+        telemetrySection.style.display = 'block';
+        telemetryStatusMsg.textContent = 'Uploading and loading neural models...';
+        telemetryElapsedTimer.textContent = 'Elapsed: 0.0s';
+
+        const startTime = Date.now();
+        const timerTicker = setInterval(() => {
+          const elapsedSec = ((Date.now() - startTime) / 1000).toFixed(1);
+          telemetryElapsedTimer.textContent = `Elapsed: ${elapsedSec}s`;
+        }, 200);
+
+        try {
+          const formData = new FormData();
+          formData.append('file', currentSelectedFile);
+
+          const response = await fetch('/redact', {
+            method: 'POST',
+            body: formData,
+          });
+
+          if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || 'Server rejected file upload.');
+          }
+
+          const acceptedData = await response.json();
+          const statusUrl = acceptedData.status_url;
+
+          // Poll job status
+          activePollInterval = setInterval(async () => {
+            try {
+              const pollRes = await fetch(statusUrl);
+              const job = await pollRes.json();
+
+              if (job.state === 'running') {
+                if (job.elapsed > 20) {
+                  telemetryStatusMsg.textContent = 'Executing OpenXML run-fragment reconstruction...';
+                } else if (job.elapsed > 8) {
+                  telemetryStatusMsg.textContent = 'Harvesting glossary terms & zero-shot entity inference...';
+                }
+              } else if (job.state === 'done') {
+                clearInterval(activePollInterval);
+                clearInterval(timerTicker);
+                displayResults(job);
+              } else if (job.state === 'error') {
+                clearInterval(activePollInterval);
+                clearInterval(timerTicker);
+                throw new Error(job.error || 'Sanitization failed unexpectedly.');
+              }
+            } catch (pollErr) {
+              clearInterval(activePollInterval);
+              clearInterval(timerTicker);
+              telemetrySection.style.display = 'none';
+              uploadSection.style.display = 'block';
+              showError(pollErr.message);
+            }
+          }, 1000);
+
+        } catch (err) {
+          clearInterval(timerTicker);
+          telemetrySection.style.display = 'none';
+          uploadSection.style.display = 'block';
+          showError(err.message);
+        }
+      });
+
+      function displayResults(job) {
+        telemetrySection.style.display = 'none';
+        resultsSection.style.display = 'block';
+
+        processedFilenameText.textContent = job.output_filename;
+        btnDownloadArtifact.href = job.download_url;
+
+        const summary = job.summary || {};
+        kpiEntitiesRedacted.textContent = (summary.entities_redacted || 0).toLocaleString();
+        kpiTotalReplacements.textContent = (summary.replacements || 0).toLocaleString();
+        kpiGlossaryLearned.textContent = (summary.defined_terms_learned || 0).toLocaleString();
+        kpiExecutionSeconds.textContent = (summary.seconds || 0).toFixed(1) + 's';
+
+        // Render entity chips
+        entityChipsContainer.innerHTML = '';
+        const counts = summary.entity_counts || {};
+        const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        if (entries.length) {
+          entries.forEach(([cat, cnt]) => {
+            const chip = document.createElement('div');
+            chip.className = 'entity-stat-chip';
+            chip.innerHTML = `
+              <span class="entity-stat-name">${cat}</span>
+              <span class="entity-stat-badge">${cnt}</span>
+            `;
+            entityChipsContainer.appendChild(chip);
+          });
+        } else {
+          entityChipsContainer.innerHTML = '<span style="font-size:0.8rem;color:var(--text-dim);">No entities detected.</span>';
+        }
+      }
+
+      btnResetWorkspace.addEventListener('click', () => {
+        resultsSection.style.display = 'none';
+        uploadSection.style.display = 'block';
+        resetSelection();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docshield"
+version = "3.2.0"
+description = "High-precision document sanitization and PII redaction engine for Microsoft Word (.docx) documents and embedded media."
+readme = "README.md"
+authors = [
+    { name = "Rohit", email = "rohit.engineering@example.com" }
+]
+maintainers = [
+    { name = "Rohit", email = "rohit.engineering@example.com" }
+]
+license = { text = "MIT" }
+keywords = [
+    "pii-redaction",
+    "document-anonymization",
+    "docx-sanitizer",
+    "data-privacy",
+    "zero-shot-ner",
+    "compliance",
+    "information-security"
+]
+requires-python = ">=3.9"
+dependencies = [
+    "python-docx>=1.1.0",
+    "lxml>=5.0.0",
+    "Pillow>=10.0.0",
+    "numpy>=1.26.0",
+    "flask>=3.0.0",
+    "werkzeug>=3.0.0",
+]
+
+[project.optional-dependencies]
+ml = [
+    "presidio-analyzer>=2.2.0",
+    "gliner>=0.2.13",
+    "spacy>=3.7.0",
+    "pytesseract>=0.3.13",
+    "opencv-python-headless>=4.9.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "gunicorn>=21.2.0",
+]
+
+[project.scripts]
+docshield = "src.cli:entry_point"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"

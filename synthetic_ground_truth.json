@@ -1,0 +1,63 @@
+{
+  "document": "synthetic_test.docx",
+  "scored_region": [
+    0,
+    572
+  ],
+  "annotations": [
+    {
+      "type": "ORGANIZATION",
+      "start": 29,
+      "end": 59,
+      "text": "Kalyani Infrastructure Limited"
+    },
+    {
+      "type": "PERSON",
+      "start": 212,
+      "end": 231,
+      "text": "Mrinalini Fernandes"
+    },
+    {
+      "type": "IN_PAN",
+      "start": 293,
+      "end": 303,
+      "text": "HFUPW9227G"
+    },
+    {
+      "type": "IN_AADHAAR",
+      "start": 321,
+      "end": 335,
+      "text": "9698 9085 4928"
+    },
+    {
+      "type": "ORGANIZATION",
+      "start": 364,
+      "end": 389,
+      "text": "Suryakiran Alloys Limited"
+    },
+    {
+      "type": "PERSON",
+      "start": 406,
+      "end": 419,
+      "text": "Komal Inamdar"
+    },
+    {
+      "type": "LOCATION",
+      "start": 439,
+      "end": 498,
+      "text": "Unit 3, Rajiv Gandhi Infotech Park, Hadapsar, Pune - 411028"
+    },
+    {
+      "type": "EMAIL_ADDRESS",
+      "start": 506,
+      "end": 544,
+      "text": "komal.inamdar@merchantbank.example.com"
+    },
+    {
+      "type": "PHONE_NUMBER",
+      "start": 557,
+      "end": 572,
+      "text": "+91 72241 56460"
+    }
+  ]
+}
